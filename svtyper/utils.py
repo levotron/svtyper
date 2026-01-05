@@ -21,6 +21,17 @@ def write_alignment(read, bam, written_reads, is_alt=None):
         written_reads.add(read_hash)
         return written_reads
 
+# decode ibjects
+def decode(obj):
+    if isinstance(obj, bytes):
+        return obj.decode("utf-8", "replace")
+    if isinstance(obj, dict):
+        return {decode(k): decode(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [decode(i) for i in obj]
+    return obj
+
+
 # dump the sample and library info to a file
 def write_sample_json(sample_list, lib_info_file):
     lib_info = {}
@@ -47,7 +58,7 @@ def write_sample_json(sample_list, lib_info_file):
         lib_info[sample.name] = s
 
     # write the json file
-    json.dump(lib_info, lib_info_file, indent=4)
+    json.dump(decode(lib_info), lib_info_file, indent=4)
     lib_info_file.close()
 
 # ==================================================

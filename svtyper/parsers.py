@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from __future__ import print_function
 
 import time, re, json, sys
@@ -9,9 +11,9 @@ from svtyper.statistics import mean, stdev, median, upper_mad
 # VCF parsing tools
 # ==================================================
 def confidence_interval(var, tag, alt_tag, max_ci_dist):
-    ci = map(int, var.info[tag].split(','))
+    ci = list(map(int, var.info[tag].split(',')))
     if ci[1] - ci[0] > max_ci_dist:
-        return map(int, var.info[alt_tag].split(','))
+        return list(map(int, var.info[alt_tag].split(',')))
     return ci
 
 
@@ -480,7 +482,7 @@ class Library(object):
         for r in bam.header['RG']:
             try:
                 in_lib = r['LB'] == lib_name
-            except KeyError, e:
+            except KeyError as e:
                 in_lib = lib_name == ''
 
             if in_lib:
@@ -520,7 +522,8 @@ class Library(object):
         for read in self.bam.fetch():
             if read.get_tag('RG') not in self.readgroups:
                 continue
-            if read.infer_query_length() > max_rl:
+            qlen = read.infer_query_length()
+            if qlen is not None and qlen > max_rl:
                 max_rl = read.infer_query_length()
             if counter == num_samp:
                 break
@@ -629,7 +632,7 @@ class Sample(object):
         lib_dict = {}
 
         try:
-            for i in xrange(len(lib_info[name]['libraryArray'])):
+            for i in range(len(lib_info[name]['libraryArray'])):
                 lib = lib_info[name]['libraryArray'][i]
                 lib_name = lib['library_name']
 
@@ -669,7 +672,7 @@ class Sample(object):
         for r in bam.header['RG']:
             try:
                 lib_name=r['LB']
-            except KeyError, e:
+            except KeyError as e:
                 lib_name=''
 
             # add the new library
@@ -877,7 +880,7 @@ class SamFragment(object):
         try:
             p = float(self.lib.dens[ospan_length]) * conc_prior / (conc_prior * self.lib.dens[ospan_length] + disc_prior * (self.lib.dens[ospan_length - var_length]))
         except ZeroDivisionError:
-            p = None
+            p = 0.0
 
         return p > 0.5
 
@@ -930,7 +933,7 @@ class SplitRead(object):
                 cigar = cigar[::-1]
 
             # iterate through cigartuple
-            for i in xrange(len(cigar)):
+            for i in range(len(cigar)):
                 k, n = cigar[i]
                 if k in (4,5): # H, S
                     if i == 0:
@@ -1082,7 +1085,7 @@ class SplitRead(object):
         cigar_dict = {'M':0, 'I':1,'D':2,'N':3, 'S':4, 'H':5, 'P':6, '=':7, 'X':8}
         pattern = re.compile('([MIDNSHPX=])')
         values = pattern.split(cigarstring)[:-1] ## turn cigar into tuple of values
-        paired = (values[n:n+2] for n in xrange(0, len(values), 2)) ## pair values by twos
+        paired = (values[n:n+2] for n in range(0, len(values), 2)) ## pair values by twos
         return [(cigar_dict[pair[1]], int(pair[0])) for pair in paired]
 
     @staticmethod
@@ -1094,7 +1097,7 @@ class SplitRead(object):
         reference_end = reference_start
         
         # iterate through cigartuple
-        for i in xrange(len(cigar)):
+        for i in range(len(cigar)):
             k, n = cigar[i]
             if k in (0,2,3,7,8): # M, D, N, =, X
                 reference_end += n
